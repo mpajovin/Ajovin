@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ajovín</title>
+<meta name="description" content="Lo último de los blogs de Ajovín: arte, Zaragoza, política y cultura.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="Ajovín">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Petit+Formal+Script&family=Archivo:wdth,wght@75..100,400..900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141216);--ink:light-dark(#1b171d,#f6f1f4);--soft:light-dark(#5d5560,#bdb3bf);--line:light-dark(#d9d3da,#3b353f)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif}
+a{color:inherit}h1,h2,h3,p{margin:0}
+:focus-visible{outline:3px solid #0b7a86;outline-offset:3px}
+header{max-width:1320px;margin:auto;padding:26px 20px 20px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 24px}
+h1{font:400 clamp(50px,9vw,84px)/1.25 "Petit Formal Script","Snell Roundhand",cursive}
+#stamp{color:var(--soft);font-size:16px}
+nav{display:none}
+main{max-width:1320px;margin:auto;padding:0 20px 56px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+section:nth-child(1){--c:#c8321f}section:nth-child(2){--c:#0b7a86}section:nth-child(3){--c:#6a3196}
+.top{background:var(--c);color:#fff;padding:14px 18px 16px;min-height:126px}
+.top h2{font-size:32px;font-stretch:75%;font-weight:800;line-height:1.1}
+.top p{margin-top:6px;font-size:16px;line-height:1.6}
+.top a{margin-right:14px;display:inline-block}
+article{padding:22px 0;border-bottom:1px solid var(--line)}
+article>a{display:block;text-decoration:none}
+article img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:var(--line);margin-bottom:12px}
+h3{font-size:25px;font-stretch:80%;font-weight:750;line-height:1.18;text-wrap:balance}
+article a:hover h3{text-decoration:underline}
+.by{color:light-dark(var(--c),color-mix(in srgb,var(--c) 45%,#fff));font-size:16px;font-weight:650;margin-bottom:4px}
+.sum{color:var(--soft);font-size:17px;margin-top:6px}
+#msg{max-width:1320px;margin:0 auto 24px;padding:0 20px}
+@media(max-width:1180px){.top{min-height:154px}}
+@media(max-width:860px){
+ main{padding-top:20px}
+ main{grid-template-columns:minmax(0,1fr);gap:40px}
+ nav{display:flex;position:sticky;top:0;z-index:2}
+ nav a{flex:1 1 auto;color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:16px;line-height:1.15;padding:10px 8px;min-height:50px;display:grid;place-items:center}
+ nav a:nth-child(1){background:#c8321f}nav a:nth-child(2){background:#0b7a86}nav a:nth-child(3){background:#6a3196}
+ .top{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><h1>Ajovín</h1><p id="stamp">Cargando…</p></header>
+<nav aria-label="Columnas"><a href="#c0">Arte</a><a href="#c1">Zaragoza</a><a href="#c2">Política y Cultura</a></nav>
+<p id="msg" role="status" hidden></p>
+<main id="cols"></main>
+<script>
+{
+const $=i=>document.getElementById(i);
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+const store={get(){try{return JSON.parse(localStorage.getItem('ajovin'))}catch{return null}},set(v){try{localStorage.setItem('ajovin',JSON.stringify(v))}catch{}}};
+const ok=u=>/^https:\/\//.test(u);
+let ed=null,last=0,busy=false;
+const day=x=>{
+  const d=new Date(x),n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),b=new Date(d.getFullYear(),d.getMonth(),d.getDate()),k=Math.round((a-b)/864e5);
+  return k<=0?'hoy':k===1?'ayer':d.toLocaleDateString('es-ES',{day:'numeric',month:'long',...(d.getFullYear()!==n.getFullYear()&&{year:'numeric'})});
+};
+function stamp(){
+  if(!ed)return;
+  const m=Math.max(0,Math.round((Date.now()-new Date(ed.at))/6e4));
+  $('stamp').textContent='Actualizado '+(m<1?'ahora mismo':m<60?`hace ${m} min`:m<1440?`hace ${Math.round(m/60)} h`:`hace ${Math.round(m/1440)} días`);
+}
+function card(i,n){
+  const a=el('a',{href:ok(i.url)?i.url:'#',target:'_blank',rel:'noopener'});
+  if(ok(i.img))a.append(el('img',{src:i.img,alt:'',loading:n<2?'eager':'lazy',referrerPolicy:'no-referrer',onerror(){this.remove()}}));
+  a.append(el('p',{className:'by',textContent:i.src+' · '+day(i.f)}),el('h3',{textContent:i.t}));
+  if(i.s)a.append(el('p',{className:'sum',textContent:i.s}));
+  return el('article',{},a);
+}
+function draw(){
+  stamp();
+  $('cols').replaceChildren(...ed.cols.map((c,k)=>el('section',{id:'c'+k},
+    el('div',{className:'top'},el('h2',{textContent:c.n}),el('p',{},...c.blogs.filter(b=>ok(b.url)).map(b=>el('a',{href:b.url,target:'_blank',rel:'noopener',textContent:b.n})))),
+    ...c.items.map(card))));
+}
+async function load(){
+  if(busy)return;busy=true;
+  try{
+    const r=await fetch('entradas.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+    const n=await r.json(),same=ed&&n.at===ed.at;
+    ed=n;last=Date.now();store.set(ed);same?stamp():draw();$('msg').hidden=true;
+  }catch{$('msg').hidden=false;$('msg').textContent=ed?'Sin conexión. Se muestran las últimas entradas guardadas.':'No se han podido cargar las entradas. Prueba otra vez en un rato.';if(!ed)$('stamp').textContent=''}
+  busy=false;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)load()});
+setInterval(stamp,6e4);
+ed=store.get();if(ed?.cols)draw();else ed=null;
+load();
+}
+</script>
+</body>
+</html>
