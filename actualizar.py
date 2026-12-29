@@ -49,19 +49,34 @@ def foto(cuerpo, mini):
         u = re.sub(r"=[swh]\d+[^/]*$", "=w640", u)
     return u if u.startswith("https://") else ""
 
-def leer(datos):
-    salida = []
-    for item in ET.fromstring(datos).iter("item"):
-        c = {h.tag.split("}")[-1]: h for h in item}
-        v = lambda k: (c[k].text or "") if k in c else ""
+def fecha(t):
+    t = (t or "").strip()
+    for f in (parsedate_to_datetime, lambda x: datetime.fromisoformat(x.replace("Z", "+00:00"))):
         try:
-            f = parsedate_to_datetime(v("pubDate").strip()).astimezone(timezone.utc)
-        except (ValueError, TypeError):
+            return f(t).astimezone(timezone.utc)
+        except (ValueError, TypeError, IndexError):
+            pass
+
+def leer(datos):
+    """Entiende los dos formatos que usa Blogger: RSS y Atom (este llega cuando el blog pasa por FeedBurner)."""
+    salida = []
+    for item in ET.fromstring(datos.strip()).iter():
+        if item.tag.split("}")[-1] not in ("item", "entry"):
             continue
-        enlace = re.sub(r"^http://", "https://", v("link").strip())
-        if not enlace.startswith("https://"):
+        c, enlace = {}, ""
+        for h in item:
+            k = h.tag.split("}")[-1]
+            if k == "link":
+                if h.get("rel", "alternate") == "alternate":
+                    enlace = enlace or h.get("href") or (h.text or "").strip()
+            else:
+                c.setdefault(k, h)
+        v = lambda *ks: next((c[k].text for k in ks if k in c and c[k].text), "")
+        enlace = re.sub(r"^http://", "https://", v("origLink").strip() or enlace)
+        f = fecha(v("pubDate", "published", "updated"))
+        if not f or not enlace.startswith("https://"):
             continue
-        cuerpo = v("description")
+        cuerpo = v("encoded", "content", "description", "summary")
         mini = c["thumbnail"].get("url", "") if "thumbnail" in c else ""
         salida.append({"t": limpio(v("title"), 200) or "Sin título", "s": limpio(cuerpo, 170), "url": enlace,
                        "img": foto(cuerpo, mini), "f": f.isoformat()})
@@ -71,7 +86,9 @@ def blog(b):
     nombre, url = b
     for intento in range(3):
         try:
-            e = leer(bajar(f"{url}/feeds/posts/default?alt=rss&max-results=12"))[:POR_BLOG]
+            e = leer(bajar(f"{url}/feeds/posts/default?alt=rss&max-results=12&redirect=false"))[:POR_BLOG]
+            if not e:
+                raise ValueError("no se ha encontrado ninguna entrada")
             print(f"OK {nombre}: {len(e)} entradas")
             return [{**x, "src": nombre} for x in e]
         except Exception as error:

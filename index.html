@@ -16,9 +16,12 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif}
 a{color:inherit}h1,h2,h3,p{margin:0}
 :focus-visible{outline:3px solid #0b7a86;outline-offset:3px}
-header{max-width:1320px;margin:auto;padding:26px 20px 20px;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 24px}
+header{max-width:1320px;margin:auto;padding:26px 20px 20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 24px}
 h1{font:400 clamp(50px,9vw,84px)/1.25 "Petit Formal Script","Snell Roundhand",cursive}
 #stamp{color:var(--soft);font-size:16px}
+.act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+button{font:inherit;font-weight:700;min-height:48px;padding:0 20px;border:0;border-radius:4px;background:var(--ink);color:var(--bg);cursor:pointer}
+button:disabled{opacity:.6}
 nav{display:none}
 main{max-width:1320px;margin:auto;padding:0 20px 56px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 section:nth-child(1){--c:#c8321f}section:nth-child(2){--c:#0b7a86}section:nth-child(3){--c:#6a3196}
@@ -49,7 +52,7 @@ article a:hover h3{text-decoration:underline}
 </style>
 </head>
 <body>
-<header><h1>Ajovín</h1><p id="stamp">Cargando…</p></header>
+<header><h1>Ajovín</h1><div class="act"><p id="stamp">Cargando…</p><button id="go" type="button">Actualizar</button></div></header>
 <nav aria-label="Columnas"><a href="#c0">Arte</a><a href="#c1">Zaragoza</a><a href="#c2">Política y Cultura</a></nav>
 <p id="msg" role="status" hidden></p>
 <main id="cols"></main>
@@ -82,15 +85,17 @@ function draw(){
     el('div',{className:'top'},el('h2',{textContent:c.n}),el('p',{},...c.blogs.filter(b=>ok(b.url)).map(b=>el('a',{href:b.url,target:'_blank',rel:'noopener',textContent:b.n})))),
     ...c.items.map(card))));
 }
-async function load(){
-  if(busy)return;busy=true;
+const say=t=>{$('msg').hidden=!t;$('msg').textContent=t||''};
+async function load(click){
+  if(busy)return;busy=true;$('go').disabled=true;
   try{
     const r=await fetch('entradas.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
     const n=await r.json(),same=ed&&n.at===ed.at;
-    ed=n;last=Date.now();store.set(ed);same?stamp():draw();$('msg').hidden=true;
-  }catch{$('msg').hidden=false;$('msg').textContent=ed?'Sin conexión. Se muestran las últimas entradas guardadas.':'No se han podido cargar las entradas. Prueba otra vez en un rato.';if(!ed)$('stamp').textContent=''}
-  busy=false;
+    ed=n;last=Date.now();store.set(ed);same?stamp():draw();say(click?(same?'Ya estás viendo lo último. La web busca entradas nuevas cada hora, más o menos.':'Listo: entradas actualizadas.'):'');
+  }catch{say(ed?'Sin conexión. Se muestran las últimas entradas guardadas.':'No se han podido cargar las entradas. Prueba otra vez en un rato.');if(!ed)$('stamp').textContent=''}
+  busy=false;$('go').disabled=false;
 }
+$('go').onclick=()=>load(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-last>6e5)load()});
 setInterval(stamp,6e4);
 ed=store.get();if(ed?.cols)draw();else ed=null;
